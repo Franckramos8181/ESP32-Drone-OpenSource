@@ -1,40 +1,9 @@
+## 获取项目源代码
 
-## 开发指引
-
-### ESP-IDF 开发环境搭建
-
-请参照ESP-IDF 入门指南： [https://docs.espressif.com/projects/esp-idf/en/latest/esp32s2/get-started/index.html](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s2/get-started/index.html)，按照步骤设置 ESP-IDF。
-
-注意事项：
-* 请完成链接页面的所有步骤。
-* 请按照上面链接中的步骤构建一个或多个示例应用程序。
-
-**ESP32(S2) 链接脚本修改**
-
-打开 ESP32(S2) 的链接脚本模板`${IDF_PATH}/components/esp32/ld/esp32.project.ld.in` 和 ` ${IDF_PATH}/components/esp32s2/ld/esp32s2.project.ld.in`, 将以下代码添加到 `.flash.rodata` 段的末尾.
+**测试版本代码，目前放在 gitlab 仓库，使用 git 工具获取**
 
 ```
-   /* Parameters and log system datas */
-    _param_start = .;
-    KEEP(*(.param))
-    KEEP(*(.param.*))
-    _param_stop = .;
-    . = ALIGN(4);
-    _log_start = .;
-    KEEP(*(.log))
-    KEEP(*(.log.*))
-    _log_stop = .;
-    . = ALIGN(4);
-```
-以上代码可以实现，将具有 `.param.*` 或 `.log.*` 段属性的变量，放置在连续的存储区域，从而加快变量遍历速度。
-
-
-### 获取项目源代码
-
-测试版本代码，目前放在 gitlab 仓库，使用 git 工具获取
-
-```
-git clone -b feature/develop https://gitlab.espressif.cn:6688/esp-college/esp-plane.git
+git clone //TODO:补充github仓库
 ```
 
 **项目软件主要由飞控内核、硬件驱动和依赖库组成**
@@ -43,7 +12,9 @@ git clone -b feature/develop https://gitlab.espressif.cn:6688/esp-college/esp-pl
 * 硬件驱动按照硬件接口进行了文件结构划分，包括 I2C 设备和 SPI 设备等
 * 依赖库包括 ESP-IDF 提供的默认组件，以及来自第三方的 DSP 等
 
-文件结构如下所示：
+**代码文件结构如下所示：**
+
+![espdrone_file_structure](../../_static/espdrone_file_structure.png)
 
 ```
 .
@@ -83,6 +54,75 @@ git clone -b feature/develop https://gitlab.espressif.cn:6688/esp-college/esp-pl
 └── sdkconfig.defaults            | 默认参数
 ```
 
-### 硬件结构
+**详情可查阅**：[espdrone_file_structure](../../_static/espdrone_file_structure.pdf)
 
-硬件原理图可查阅：[hardware](./hardware.md)
+## 源代码风格
+
+**两种方式检索同一区域（union）**
+
+以下可以实现两种检索方式检索同一片内存区域，可以使用
+
+```text
+ typedef union {
+   struct {
+         float x;
+         float y;
+         float z;
+   };
+   float axis[3];
+ } Axis3f;
+```
+
+**使用枚举类型计数**
+
+以下枚举类型成员SensorImplementation\_COUNT，始终可以代表枚举类型中成员的个数。巧妙利用了枚举类型第一个成员默认为0的特点
+
+```text
+typedef enum {  
+  #ifdef SENSOR_INCLUDED_BMI088_BMP388
+  SensorImplementation_bmi088_bmp388,
+  #endif
+
+  #ifdef SENSOR_INCLUDED_BMI088_SPI_BMP388
+  SensorImplementation_bmi088_spi_bmp388,
+  #endif
+
+  #ifdef SENSOR_INCLUDED_MPU9250_LPS25H
+  SensorImplementation_mpu9250_lps25h,
+  #endif
+
+  #ifdef SENSOR_INCLUDED_MPU6050_HMC5883L_MS5611
+  SensorImplementation_mpu6050_HMC5883L_MS5611,
+  #endif
+
+  #ifdef SENSOR_INCLUDED_BOSCH
+  SensorImplementation_bosch,
+  #endif
+
+  SensorImplementation_COUNT,
+} SensorImplementation_t;
+```
+
+**紧凑的数据类型**
+
+```text
+struct cppmEmuPacket_s {
+  struct {
+      uint8_t numAuxChannels : 4;   // Set to 0 through MAX_AUX_RC_CHANNELS
+      uint8_t reserved : 4;
+  } hdr;
+  uint16_t channelRoll;
+  uint16_t channelPitch;
+  uint16_t channelYaw;
+  uint16_t channelThrust;
+  uint16_t channelAux[MAX_AUX_RC_CHANNELS];
+} __attribute__((packed));
+```
+
+**attribute** \(\(packed\)\) 的作用是告诉编译器取消结构在编译过程中的优化对齐,按照实际占用字节数进行对齐，是 GCC 特有的语法。这个功能是跟操作系统没关系，跟编译器有关，gcc 编译器不是紧凑模式的，在 windows 下，用 vc 的编译器也不是紧凑的，用tc 的编译器就是紧凑的。例如：
+
+```text
+在TC下：struct my{ char ch; int a;} sizeof(int)=2;sizeof(my)=3;（紧凑模式）
+在GCC下：struct my{ char ch; int a;} sizeof(int)=4;sizeof(my)=8;（非紧凑模式）
+在GCC下：struct my{ char ch; int a;}__attrubte__ ((packed)) sizeof(int)=4;sizeof(my)=5
+```
