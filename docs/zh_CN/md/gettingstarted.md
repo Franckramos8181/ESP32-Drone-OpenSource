@@ -65,7 +65,7 @@ ESP-Drone_S2_V1.2：
 
 **Android APP 下载：**
 
-[https://github.com/qljz1993/DailyMD_public/raw/master/esplanes2_test/ESP-Drone-android-debug.apk](https://github.com/qljz1993/DailyMD_public/raw/master/esplanes2_test/ESP-Drone-android-debug.apk)
+[ESP-Drone-android](./_static/ESP-Drone-android-debug.apk)
 
 **IOS APP 扫码下载：**
 
@@ -84,7 +84,7 @@ ESP-Drone_S2_V1.2：
 1.1 下载源代码 
 
 ```text
-git clone -b dev_esplane  https://github.com/qljz1993/crazyflie-lib-python.git
+git clone -b esp-drone  https://github.com/qljz1993/crazyflie-lib-python.git
 ```
 
 1.2 进入源码目录，安装依赖 
@@ -104,7 +104,7 @@ pip3 install -e .
 2.1 下载源代码
 
 ```text
-git clone -b dev_esplane https://github.com/qljz1993/crazyflie-clients-python.git
+git clone -b esp-drone https://github.com/qljz1993/crazyflie-clients-python.git
 ```
 
 2.2  进入源码目录，安装依赖 
